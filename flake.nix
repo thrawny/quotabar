@@ -21,13 +21,6 @@
             clippy
             rustfmt
 
-            # Build dependencies
-            pkg-config
-
-            # GTK4 and layer-shell
-            gtk4
-            gtk4-layer-shell
-
             # Just for task running
             just
           ];
@@ -38,9 +31,6 @@
           version = "0.1.0";
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
-
-          nativeBuildInputs = with pkgs; [ pkg-config ];
-          buildInputs = with pkgs; [ gtk4 gtk4-layer-shell ];
         };
       }
     );

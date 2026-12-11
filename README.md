@@ -1,12 +1,10 @@
 # quotabar
 
-Monitor API quota/usage for AI coding tools in Waybar.
+Fetches and caches API quota and usage for AI coding tools, and prints it as JSON
+for desktop shells to draw.
 
-A Linux port of [CodexBar](https://github.com/steipete/CodexBar) for Wayland compositors.
-
-![Waybar modules](docs/waybar.png)
-
-![Screenshot](docs/screenshot.png)
+A Linux port of [CodexBar](https://github.com/steipete/CodexBar). The shells draw
+their own quota UI from `quotabar snapshot`.
 
 ## Supported Providers
 
@@ -21,56 +19,16 @@ cargo install --path .
 
 ## Usage
 
-Add one module per provider to your Waybar config. The text shows the
-session percentage with the weekly percentage dimmed next to it; the
-`warning` (≥75%) and `critical` (≥90%) classes apply per provider.
-
-```json
-{
-  "custom/quotabar-claude": {
-    "exec": "quotabar waybar --provider claude",
-    "return-type": "json",
-    "interval": 60,
-    "on-click": "quotabar popup"
-  },
-  "custom/quotabar-codex": {
-    "exec": "quotabar waybar --provider codex",
-    "return-type": "json",
-    "interval": 60,
-    "on-click": "quotabar popup"
-  }
-}
+```bash
+quotabar snapshot   # cached JSON snapshot for desktop shells
+quotabar status     # fetch both providers and print a summary
+quotabar fetch      # force a fetch and update the cache
 ```
-
-Provider logos are embedded in the binary and written to
-`~/.local/share/quotabar/` on each run, so Waybar CSS can use them as
-background images:
-
-```css
-#custom-quotabar-claude,
-#custom-quotabar-codex {
-  background-repeat: no-repeat;
-  background-position: 8px center;
-  background-size: 14px 14px;
-  padding: 0 8px 0 28px;
-}
-
-#custom-quotabar-claude {
-  background-image: url("/home/USER/.local/share/quotabar/claude.svg");
-}
-
-#custom-quotabar-codex {
-  background-image: url("/home/USER/.local/share/quotabar/openai.svg");
-}
-```
-
-Running `quotabar waybar` without `--provider` outputs a single combined
-module with a generic icon, falling back across providers.
 
 ### Structured snapshots
 
 `quotabar snapshot` prints one JSON object for both Claude and Codex. It uses the
-same cache intervals and reset-credit notifications as Waybar. Failed refreshes
+cache intervals described below and sends reset-credit notifications. Failed refreshes
 retain the last successful provider snapshot and report an error. Each provider
 refresh has a 45-second deadline; providers refresh concurrently.
 
@@ -92,7 +50,7 @@ reading credentials/cache, contacting providers, or sending notifications.
 When an available Codex reset credit is less than six hours from expiry,
 quotabar sends a critical desktop notification once per hour. During the final
 hour it repeats every 15 minutes. Notifications are deduplicated across
-multiple Waybar modules and can be disabled in
+concurrent `snapshot` calls and can be disabled in
 `~/.config/quotabar/config.toml`:
 
 ```toml
@@ -105,5 +63,3 @@ enabled = false
 MIT - see [LICENSE](LICENSE) for details.
 
 Inspired by [CodexBar](https://github.com/steipete/CodexBar) by Peter Steinberger.
-
-Provider icons from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT License).

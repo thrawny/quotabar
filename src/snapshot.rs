@@ -166,9 +166,9 @@ pub fn build(state: &CacheState, now: DateTime<Utc>) -> Snapshot {
                 if let Some(reset) = w.quota.resets_at {
                     let seconds = (reset - now).num_seconds();
                     parts.push(if primary.is_some() {
-                        crate::format_session_glance(seconds)
+                        format_session_glance(seconds)
                     } else {
-                        crate::format_week_glance(seconds)
+                        format_week_glance(seconds)
                     });
                 }
             }
@@ -226,6 +226,31 @@ pub fn build(state: &CacheState, now: DateTime<Utc>) -> Snapshot {
         generated_at: now,
         cache_updated_at: state.updated_at,
         providers,
+    }
+}
+
+/// Coarse session time-left for the summary glance. At an hour or more, round to
+/// the nearest whole hour (1h10m → "1h", 1h30m → "2h"); under an hour, show the
+/// minutes (e.g. "45m"). Rounding minutes first keeps the boundary clean so a
+/// near-hour reads "1h" rather than "60m".
+fn format_session_glance(secs: i64) -> String {
+    let total_minutes = (secs as f64 / 60.0).round() as i64;
+    if total_minutes < 60 {
+        format!("{}m", total_minutes.max(1))
+    } else {
+        let hours = (total_minutes as f64 / 60.0).round() as i64;
+        format!("{}h", hours)
+    }
+}
+
+/// Coarse weekly time-left for the summary. Whole days are enough context until the
+/// reset is less than a day away, when hours (or minutes) become useful.
+fn format_week_glance(secs: i64) -> String {
+    let days = secs / (24 * 60 * 60);
+    if days > 0 {
+        format!("{}d", days)
+    } else {
+        format_session_glance(secs)
     }
 }
 
@@ -302,5 +327,33 @@ mod tests {
         let credits = output.providers[1].reset_credits.as_ref().unwrap();
         assert_eq!(credits.available_count, 0);
         assert!(!credits.credits[0].available);
+    }
+
+    #[test]
+    fn weekly_glance_switches_from_days_to_hours() {
+        assert_eq!(format_week_glance(5 * 24 * 3600 + 19 * 3600), "5d");
+        assert_eq!(format_week_glance(19 * 3600), "19h");
+        assert_eq!(format_week_glance(45 * 60), "45m");
+    }
+
+    #[test]
+    fn glance_rounds_to_nearest_hour() {
+        assert_eq!(format_session_glance(70 * 60), "1h"); // 1h10m
+        assert_eq!(format_session_glance(90 * 60), "2h"); // 1h30m
+        assert_eq!(format_session_glance(95 * 60), "2h"); // 1h35m
+        assert_eq!(format_session_glance(5 * 3600), "5h");
+    }
+
+    #[test]
+    fn glance_shows_minutes_under_an_hour() {
+        assert_eq!(format_session_glance(45 * 60), "45m");
+        assert_eq!(format_session_glance(60), "1m");
+    }
+
+    #[test]
+    fn glance_avoids_sixty_minute_boundary() {
+        // 59m40s rounds up to "1h" instead of an ugly "60m"
+        assert_eq!(format_session_glance(59 * 60 + 40), "1h");
+        assert_eq!(format_session_glance(59 * 60), "59m");
     }
 }

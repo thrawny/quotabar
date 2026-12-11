@@ -2,21 +2,13 @@
 default:
     @just --list
 
-# Run with mock data
+# Print the snapshot with mock data
 mock:
-    cargo run -- popup --mock
-
-# Watch and restart mock popup on Rust changes (requires watchexec)
-watch-mock:
-    watchexec -r -w src -w Cargo.toml -e rs -- cargo run -- popup --mock
-
-# Run popup
-popup:
-    cargo run -- popup
+    cargo run -- snapshot --mock
 
 # Fetch and update cache
 fetch:
-    cargo run -- waybar
+    cargo run -- fetch
 
 # Install locally
 install:

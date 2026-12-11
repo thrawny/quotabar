@@ -2,7 +2,7 @@
 name = "quotabar"
 version = "0.1.0"
 edition = "2021"
-description = "Monitor API quota/usage for AI coding tools in Waybar"
+description = "Fetch and cache API quota/usage for AI coding tools"
 license = "MIT"
 
 [[bin]]
@@ -12,10 +12,6 @@ path = "src/main.rs"
 [dependencies]
 # Async runtime
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "sync", "process", "time"] }
-
-# GUI
-gtk4 = "0.10"
-gtk4-layer-shell = "0.7"
 
 # CLI
 clap = { version = "4", features = ["derive"] }
@@ -41,10 +37,8 @@ anyhow = "1"
 # Directories
 dirs = "6"
 base64 = "0.22"
-notify = "6"
 notify-rust = "4"
 fs2 = "0.4"
-resvg = "0.43"
 
 [dev-dependencies]
 pretty_assertions = "1"

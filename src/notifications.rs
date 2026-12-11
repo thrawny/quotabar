@@ -87,7 +87,7 @@ pub fn maybe_notify_expiring_codex_reset(
         return;
     }
 
-    // Persist before sending so concurrent Claude and Codex Waybar modules do
+    // Persist before sending so concurrent snapshot calls do
     // not both emit the same notification.
     state
         .codex_reset_last_notified
